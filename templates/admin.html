@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — Face Attendance</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 2rem;
+    }
+
+    .page-header h2 {
+      font-size: 1.3rem;
+      color: var(--navy);
+      font-weight: 700;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      padding: 0.55rem 1rem;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+      min-width: 200px;
+    }
+
+    .search-box:focus {
+      border-color: var(--navy);
+    }
+
+    .toggle-group {
+      display: flex;
+      gap: 0;
+      border: 2px solid var(--navy);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .toggle-group .btn {
+      border-radius: 0;
+      border: none;
+      padding: 0.5rem 1.25rem;
+      font-size: 0.85rem;
+    }
+
+    .table-card {
+      background: var(--white);
+      border-radius: 12px;
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+      margin-bottom: 2rem;
+    }
+
+    .table-toolbar {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .record-count {
+      font-size: 0.85rem;
+      color: #666;
+    }
+
+    .loading-row td {
+      text-align: center;
+      padding: 2rem;
+      color: #888;
+    }
+
+    .no-data {
+      text-align: center;
+      padding: 2rem;
+      color: #aaa;
+      font-size: 0.9rem;
+    }
+
+    .btn-edit {
+      padding: 0.4rem 0.85rem;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+      box-shadow: 0 2px 4px rgba(79, 70, 229, 0.2);
+    }
+
+    .btn-edit:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    .btn-add {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      background: var(--navy);
+      color: #fff;
+      padding: 1.1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 1.4rem;
+      cursor: pointer;
+      line-height: 1;
+      opacity: 0.8;
+    }
+
+    .modal-close:hover {
+      opacity: 1;
+    }
+
+    .modal-body {
+      padding: 1.5rem;
+    }
+
+    .modal-footer {
+      padding: 1rem 1.5rem;
+      border-top: 1px solid #f0f0f0;
+      display: flex;
+      gap: 0.75rem;
+      justify-content: flex-end;
+    }
+
+    /* ── Camera in modal ── */
+    .cam-preview {
+      width: 100%;
+      border-radius: 10px;
+      background: #111;
+      display: none;
+      max-height: 240px;
+      object-fit: cover;
+    }
+
+    .photo-preview {
+      width: 100%;
+      border-radius: 10px;
+      display: none;
+      max-height: 200px;
+      object-fit: cover;
+      border: 2px solid var(--green);
+    }
+
+    .cam-modal-canvas {
+      display: none;
+    }
+
+    .cam-actions {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .photo-label {
+      font-size: 0.8rem;
+      color: #666;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+
+    .photo-status {
+      font-size: 0.8rem;
+      color: #888;
+      margin-top: 0.4rem;
+    }
+
+    .photo-status.taken {
+      color: var(--green-dark);
+      font-weight: 600;
+    }
+
+    .section-divider {
+      border: none;
+      border-top: 1px solid #eee;
+      margin: 1.25rem 0;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 1rem;
+    }
+
+    @media (max-width: 480px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .req {
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    .nowrap {
+      white-space: nowrap;
+    }
+
+    /* ── Monthly Sheet — matching standalone page UI ── */
+    #view-monthly {
+      --present: #16a34a;
+      --absent: #dc2626;
+      --holiday: #2563eb;
+      --leave: #d97706;
+      --wfh: #7c3aed;
+      --dash: #d1d5db;
+      --present-bg: #f0fdf4;
+      --absent-bg: #fef2f2;
+      --holiday-bg: #eff6ff;
+      --leave-bg: #fffbeb;
+      --wfh-bg: #f5f3ff;
+      --border: #e5e7eb;
+      --border-2: #d1d5db;
+      --surface: #ffffff;
+      --bg: #f3f4f6;
+      --ink: #0d1117;
+      --ink-2: #374151;
+      --ink-3: #6b7280;
+      --shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 4px 16px rgba(0, 0, 0, .06);
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    /* Title */
+    #view-monthly .ms-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #0d1117;
+    }
+
+    #view-monthly .ms-subtitle {
+      font-size: 0.83rem;
+      color: #6b7280;
+      font-weight: 500;
+      margin-top: 0.2rem;
+    }
+
+    /* Controls bar */
+    #view-monthly .controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 0.85rem 1.1rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 4px 16px rgba(0, 0, 0, .06);
+    }
+
+    #view-monthly .controls-bar label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #6b7280;
+    }
+
+    #view-monthly .ctrl-select,
+    #view-monthly .ctrl-input {
+      padding: 0.45rem 0.85rem;
+      border: 1.5px solid #d1d5db;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #0d1117;
+      background: #ffffff;
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    #view-monthly .ctrl-select:focus,
+    #view-monthly .ctrl-input:focus {
+      border-color: #6366f1;
+    }
+
+    #view-monthly .divider-v {
+      width: 1px;
+      height: 24px;
+      background: #e5e7eb;
+      margin: 0 0.25rem;
+    }
+
+    #view-monthly .btn-apply {
+      padding: 0.45rem 1.1rem;
+      border-radius: 8px;
+      border: none;
+      background: #0d1117;
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+
+    #view-monthly .btn-apply:hover {
+      opacity: 0.85;
+    }
+
+    #view-monthly .btn-export {
+      margin-left: auto;
+      padding: 0.45rem 1.1rem;
+      border-radius: 8px;
+      border: 1.5px solid #d1d5db;
+      background: #ffffff;
+      color: #374151;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: background .15s;
+    }
+
+    #view-monthly .btn-export:hover {
+      background: #f3f4f6;
+    }
+
+    /* Meta pills */
+    #view-monthly .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    #view-monthly .meta-pill {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 20px;
+      padding: 0.3rem 0.85rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #374151;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    #view-monthly .meta-pill strong {
+      color: #0d1117;
+    }
+
+    /* Table card & scroll */
+    #view-monthly .ms-table-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 4px 16px rgba(0, 0, 0, .06);
+      overflow: hidden;
+    }
+
+    #view-monthly .table-scroll {
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: calc(100vh - 280px);
+    }
+
+    /* Table */
+    #view-monthly table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: max-content;
+      min-width: 100%;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    #view-monthly th,
+    #view-monthly td {
+      padding: 0;
+      border-right: 1px solid #e5e7eb;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    #view-monthly th:last-child,
+    #view-monthly td:last-child {
+      border-right: none;
+    }
+
+    #view-monthly th {
+      background: #f3f4f6;
+      color: #374151;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    /* Column widths */
+    #view-monthly .col-sno {
+      min-width: 48px;
+      width: 48px;
+    }
+
+    #view-monthly .col-name {
+      min-width: 190px;
+      width: 190px;
+    }
+
+    #view-monthly .col-day {
+      min-width: 38px;
+      width: 38px;
+    }
+
+    #view-monthly .col-sum {
+      min-width: 64px;
+      width: 64px;
+    }
+
+    /* Sticky columns */
+    #view-monthly th.sticky-sno,
+    #view-monthly td.sticky-sno {
+      position: sticky;
+      left: 0;
+      z-index: 21;
+    }
+
+    #view-monthly th.sticky-name,
+    #view-monthly td.sticky-name {
+      position: sticky;
+      left: 48px;
+      z-index: 21;
+    }
+
+    #view-monthly th.sticky-sno,
+    #view-monthly th.sticky-name {
+      z-index: 30;
+    }
+
+    #view-monthly td.sticky-sno,
+    #view-monthly td.sticky-name {
+      background: #ffffff;
+      z-index: 5;
+    }
+
+    /* Header color bands */
+    #view-monthly th.hdr-sno {
+      background: #f8fafc;
+    }
+
+    #view-monthly th.hdr-name {
+      background: #fce7f3;
+      color: #9d174d;
+    }
+
+    #view-monthly th.hdr-day {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    #view-monthly th.hdr-sum {
+      background: #e0f2fe;
+      color: #075985;
+    }
+
+    /* Zebra + hover */
+    #view-monthly tbody tr:nth-child(even) td {
+      background: #fafafa;
+    }
+
+    #view-monthly tbody tr:nth-child(even) td.sticky-sno,
+    #view-monthly tbody tr:nth-child(even) td.sticky-name {
+      background: #fafafa;
+    }
+
+    #view-monthly tbody tr:hover td {
+      background: #f0f9ff !important;
+    }
+
+    /* Badges */
+    #view-monthly .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 500;
+      border-radius: 5px;
+      padding: 0.15rem 0.35rem;
+      min-width: 28px;
+    }
+
+    #view-monthly .badge-P {
+      background: #f0fdf4;
+      color: #16a34a;
+    }
+
+    #view-monthly .badge-A {
+      background: #fef2f2;
+      color: #dc2626;
+    }
+
+    #view-monthly .badge-H {
+      background: #eff6ff;
+      color: #2563eb;
+    }
+
+    #view-monthly .badge-L {
+      background: #fffbeb;
+      color: #d97706;
+    }
+
+    #view-monthly .badge-WH {
+      background: #fffbeb;
+      color: #d97706;
+    }
+
+    #view-monthly .badge-dash {
+      color: #d1d5db;
+    }
+
+    /* Summary cells */
+    #view-monthly td.sum-cell div {
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    #view-monthly td.sum-P div {
+      color: #16a34a;
+    }
+
+    #view-monthly td.sum-H div {
+      color: #2563eb;
+    }
+
+    #view-monthly td.sum-A div {
+      color: #dc2626;
+    }
+
+    #view-monthly td.sum-L div {
+      color: #d97706;
+    }
+
+    #view-monthly td.sum-WH div {
+      color: #7c3aed;
+    }
+
+    /* Legend */
+    #view-monthly .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      padding: 0.85rem 1.1rem;
+      border-top: 1px solid #e5e7eb;
+      background: #f3f4f6;
+    }
+
+    #view-monthly .legend-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    #view-monthly .leg-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    /* Loading spinner */
+    #view-monthly .spinner-ring {
+      width: 32px;
+      height: 32px;
+      border: 3px solid #e5e7eb;
+      border-top-color: #6366f1;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin: 0 auto 1rem;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ── Global font size reduction ── */
+    .main-content table th,
+    .main-content table td {
+      font-size: 0.73rem;
+      padding: 0.38rem 0.6rem;
+    }
+
+    .main-content .page-header h2 {
+      font-size: 1.1rem;
+    }
+
+    .main-content .btn-edit {
+      font-size: 0.71rem;
+      padding: 0.28rem 0.6rem;
+    }
+
+    .main-content .record-count {
+      font-size: 0.78rem;
+    }
+
+    .main-content .stat-value {
+      font-size: 1.3rem;
+    }
+
+    .main-content .stat-label {
+      font-size: 0.7rem;
+    }
+
+    .search-box {
+      font-size: 0.82rem;
+      padding: 0.45rem 0.85rem;
+    }
+
+    .toggle-group .btn {
+      font-size: 0.78rem;
+      padding: 0.42rem 1rem;
+    }
+
+    .tab-btn {
+      font-size: 0.78rem;
+    }
+
+    /* ── Page header layout fix ── */
+    .page-header {
+      justify-content: space-between;
+    }
+
+    .page-header .controls {
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .modal .form-control {
+      background: #ffffff !important;
+      color: #0d1117 !important;
+      border: 1.5px solid #4b5563 !important;
+      border-radius: 8px !important;
+      padding: 0.55rem 0.85rem !important;
+      font-size: 0.88rem !important;
+      font-weight: 500 !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+      outline: none !important;
+      transition: border-color 0.15s !important;
+    }
+
+    .modal .form-control:focus {
+      border-color: #6366f1 !important;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12) !important;
+    }
+
+    .modal .form-control::placeholder {
+      color: #9ca3af !important;
+      font-weight: 400 !important;
+    }
+
+    .modal select.form-control {
+      appearance: auto !important;
+      cursor: pointer !important;
+    }
+
+    .modal .form-group label {
+      display: block !important;
+      font-size: 0.82rem !important;
+      font-weight: 600 !important;
+      color: #4f46e5 !important;
+      margin-bottom: 0.35rem !important;
+    }
+
+    .modal .form-group {
+      margin-bottom: 0.85rem !important;
+    }
+
+    .modal .btn {
+      font-size: 0.78rem !important;
+    }
+
+    .btn-add {
+      font-size: 0.78rem !important;
+      padding: 0.4rem 0.85rem !important;
+    }
+
+    /* ── Sidebar Accordion ── */
+    .tab-btn {
+      display: flex !important;
+      align-items: center !important;
+      gap: 0.6rem !important;
+    }
+
+    .sidebar-group {
+      margin-top: 0.35rem;
+      border-radius: 10px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .sidebar-group-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 0.85rem;
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: 0.2px;
+      transition: background 0.18s;
+      gap: 0.5rem;
+    }
+
+    .sidebar-group-header:hover {
+      background: rgba(99, 102, 241, 0.08);
+    }
+
+    .sidebar-group-header span {
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .sidebar-group-header i.ph-stack,
+    .sidebar-group-header i.ph-arrows-left-right {
+      font-size: 1rem;
+      color: #6366f1;
+    }
+
+    .sidebar-caret {
+      font-size: 0.8rem;
+      color: #6b7280;
+      transition: transform 0.25s ease;
+      flex-shrink: 0;
+    }
+
+    .sidebar-caret.open {
+      transform: rotate(180deg);
+    }
+
+    .sidebar-group-items {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      padding: 0.25rem 0.5rem 0.5rem 1.5rem;
+      overflow: hidden;
+      max-height: 0;
+      opacity: 0;
+      transition: max-height 0.3s ease, opacity 0.25s ease, padding 0.25s ease;
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    .sidebar-group-items.open {
+      max-height: 300px;
+      opacity: 1;
+      padding: 0.25rem 0.5rem 0.5rem 1.5rem;
+    }
+
+    .sub-tab {
+      font-size: 0.8rem !important;
+      padding: 0.45rem 0.75rem !important;
+      border-radius: 8px !important;
+    }
+
+    .sub-tab i {
+      font-size: 0.9rem;
+      color: #6366f1;
+    }
+
+    /* Active group highlight */
+    .sidebar-group.has-active .sidebar-group-header {
+      color: #4f46e5;
+    }
+
+    /* ── Back to Dashboard button & Right Alignment ── */
+    .header-actions-right {
+      position: absolute;
+      right: 0;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.5rem;
+      z-index: 10;
+    }
+
+    .btn-back-dashboard {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.42rem 1rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #4f46e5;
+      background: rgba(99, 102, 241, 0.08);
+      border: 1.5px solid rgba(99, 102, 241, 0.25);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s, transform 0.15s;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .btn-back-dashboard:hover {
+      background: rgba(99, 102, 241, 0.15);
+      border-color: #4f46e5;
+      transform: translateX(-2px);
+    }
+
+    .btn-back-dashboard i {
+      font-size: 1rem;
+    }
+
+    /* Centered Headings for Master Screens */
+    .master-view .page-header {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 2rem;
+      width: 100%;
+      min-height: 50px;
+    }
+
+    .master-view .page-header h2 {
+      text-align: center;
+      margin: 0 auto;
+      font-size: 1.5rem;
+      color: var(--primary-dark);
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    /* Centered Tables for Master Screens */
+    .master-view .table-card {
+      margin-left: auto;
+      margin-right: auto;
+      max-width: 1000px;
+      width: 100%;
+    }
+
+    .table-wrap {
+      overflow-x: hidden !important;
+    }
+
+    table {
+      min-width: 100% !important;
+    }
+
+
+    @media (max-width: 768px) {
+      .master-view .page-header {
+        flex-direction: column;
+        gap: 1rem;
+        min-height: auto;
+      }
+      .master-view .page-header h2 {
+        text-align: center;
+      }
+      .header-actions-right {
+        position: static;
+        width: 100%;
+        align-items: center;
+        transform: none;
+      }
+    }
+
+    /* ── Admin Result Modal Popup Styles ── */
+    .admin-result-header {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      margin-bottom: 1.25rem;
+    }
+    .admin-result-avatar {
+      width: 64px;
+      height: 64px;
+      background: linear-gradient(135deg, var(--navy), var(--navy-light));
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      color: white;
+      box-shadow: 0 4px 15px rgba(31, 38, 135, 0.15);
+    }
+    .admin-result-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .admin-result-info-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .admin-result-info-sub {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .admin-result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+    .admin-result-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .admin-result-item.full-width {
+      grid-column: span 2;
+    }
+    .admin-result-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .admin-result-value {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+  </style>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+
+<body>
+  <nav class="navbar">
+    <div style="display:flex; align-items:center; gap: 1rem;">
+      <button id="sidebar-toggle" class="btn-toggle-sidebar"><i class="ph ph-list"></i></button>
+      <div class="brand"><span><i class="ph ph-camera"></i></span> Face Attendance</div>
+    </div>
+    <div class="nav-user">
+      <span><i class="ph ph-user"></i> {{ username }}</span>
+      <a href="/logout"><button class="btn-logout">Logout</button></a>
+    </div>
+  </nav>
+
+  <!-- APP CONTAINER for Sidebar Layout -->
+  <div class="app-container">
+    <aside class="sidebar" id="admin-sidebar">
+      <div class="sidebar-menu">
+        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+
+          <!-- DASHBOARD -->
+          <div class="sidebar-group" id="group-dashboard">
+            <button class="sidebar-group-header" onclick="toggleGroup('dashboard')">
+              <div style="display:flex; align-items:center; gap:0.6rem;">
+                <i class="ph ph-squares-four"></i>
+                <span>Dashboard</span>
+              </div>
+              <i class="ph ph-caret-down sidebar-caret" id="caret-dashboard"></i>
+            </button>
+            <div class="sidebar-group-items" id="items-dashboard">
+              <button class="tab-btn sub-tab active" id="tab-attendance" onclick="switchTab('attendance')">
+                <i class="ph ph-calendar-check"></i>
+                <span>Attendance</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- MASTER ACCORDION -->
+          <div class="sidebar-group" id="group-master">
+            <button class="sidebar-group-header" onclick="toggleGroup('master')">
+              <div style="display:flex; align-items:center; gap:0.6rem;">
+                <i class="ph ph-stack"></i>
+                <span>Master</span>
+              </div>
+              <i class="ph ph-caret-down sidebar-caret" id="caret-master"></i>
+            </button>
+            <div class="sidebar-group-items" id="items-master">
+              <button class="tab-btn sub-tab" id="tab-employee" onclick="switchTab('employee')">
+                <i class="ph ph-users"></i>
+                <span>Employees</span>
+              </button>
+              <button class="tab-btn sub-tab" id="tab-location" onclick="switchTab('location')">
+                <i class="ph ph-map-pin"></i>
+                <span>Locations</span>
+              </button>
+              <button class="tab-btn sub-tab" id="tab-holiday" onclick="switchTab('holiday')">
+                <i class="ph ph-calendar-star"></i>
+                <span>Holidays</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- TRANSACTION ACCORDION -->
+          <div class="sidebar-group" id="group-transaction">
+            <button class="sidebar-group-header" onclick="toggleGroup('transaction')">
+              <div style="display:flex; align-items:center; gap:0.6rem;">
+                <i class="ph ph-arrows-left-right"></i>
+                <span>Transaction</span>
+              </div>
+              <i class="ph ph-caret-down sidebar-caret" id="caret-transaction"></i>
+            </button>
+            <div class="sidebar-group-items" id="items-transaction">
+              <button class="tab-btn sub-tab" id="tab-monthly" onclick="switchTab('monthly')">
+                <i class="ph ph-file-text"></i>
+                <span>Monthly Sheet</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <div style="margin-top: auto;">
+          <button class="tab-btn" id="tab-settings" onclick="switchTab('settings')"
+            style="width:100%; display:flex; align-items:center; gap:0.6rem;">
+            <i class="ph ph-gear"></i>
+            <span>Settings</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+      <!-- ==================== Attendance View ==================== -->
+      <div id="view-attendance">
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Total Employees</div>
+            <div class="stat-value" id="stat-total">—</div>
+          </div>
+          <div class="stat-card present">
+            <div class="stat-label">Present</div>
+            <div class="stat-value" id="stat-present">—</div>
+          </div>
+          <div class="stat-card absent">
+            <div class="stat-label">Absent</div>
+            <div class="stat-value" id="stat-absent">—</div>
+          </div>
+        </div>
+
+        <div class="page-header">
+          <h2>Attendance Records</h2>
+          <div class="controls">
+            <div class="toggle-group">
+              <button class="btn btn-outline active" id="btn-daily" onclick="setFilter('daily')">Daily</button>
+              <button class="btn btn-outline" id="btn-filter-toggle" onclick="toggleCustomFilterView()">Filter</button>
+            </div>
+            <div class="custom-filter-inputs" id="custom-filter-inputs"
+              style="display: none; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+              <input type="date" id="filter-from-date" class="search-box"
+                style="padding: 0.4rem 0.75rem; min-width: 130px;" title="From Date">
+              <input type="date" id="filter-to-date" class="search-box"
+                style="padding: 0.4rem 0.75rem; min-width: 130px;" title="To Date">
+              <input type="text" id="filter-emp-id" class="search-box" placeholder="Emp ID (Opt)"
+                style="padding: 0.4rem 0.75rem; width: 120px;">
+              <button class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem;"
+                onclick="applyCustomFilter()">Apply</button>
+            </div>
+            <input type="text" class="search-box" id="search-box" placeholder="Search name or ID..."
+              style="margin-left:auto;">
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-toolbar">
+            <span class="record-count" id="record-count">Loading...</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Emp ID</th>
+                  <th>Name</th>
+                  <th class="nowrap">Date</th>
+                  <th>Entry Time</th>
+                  <th>Check Out</th>
+                  <th>Hours Worked</th>
+                  <th>Location Type</th>
+                </tr>
+              </thead>
+              <tbody id="attendance-body">
+                <tr class="loading-row">
+                  <td colspan="7">
+                    <div class="spinner" style="margin:auto"></div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div> <!-- ← view-attendance properly closed -->
+
+      <!-- ==================== Employee View ==================== -->
+      <div id="view-employee" style="display: none;" class="master-view">
+        <div class="page-header">
+          <h2>Employee Management</h2>
+          <div class="header-actions-right">
+            <button class="btn-back-dashboard" onclick="switchTab('attendance')" title="Back to Dashboard">
+              <i class="ph ph-caret-left"></i> Back
+            </button>
+            <button class="btn btn-primary btn-add" onclick="openModal('add')">
+              <i class="ph ph-plus"></i> Add Employee
+            </button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-toolbar">
+            <span class="record-count" id="emp-count">Loading...</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Emp ID</th>
+                  <th>Name</th>
+                  <th>Designation</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="emp-body">
+                <tr class="loading-row">
+                  <td colspan="4">
+                    <div class="spinner" style="margin:auto"></div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== Location View ==================== -->
+      <div id="view-location" style="display: none;" class="master-view">
+        <div class="page-header">
+          <h2>Employee Locations</h2>
+          <div class="header-actions-right">
+            <button class="btn-back-dashboard" onclick="switchTab('attendance')" title="Back to Dashboard">
+              <i class="ph ph-caret-left"></i> Back
+            </button>
+          </div>
+        </div>
+
+        <div class="table-card" style="margin-bottom:1.5rem;">
+          <div class="table-toolbar">
+            <span class="record-count" id="loc-emp-count">Loading employees...</span>
+            <input type="text" id="loc-emp-search" class="search-box" placeholder="Search employee..."
+              style="max-width:220px;" oninput="filterLocEmpTable(this.value)">
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Emp ID</th>
+                  <th>Name</th>
+                  <th>Designation</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="loc-emp-body">
+                <tr class="loading-row">
+                  <td colspan="4">
+                    <div class="spinner" style="margin:auto"></div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="loc-detail-panel" style="display:none;">
+          <div class="page-header">
+            <h2 id="loc-detail-title">Locations</h2>
+            <div class="header-actions-right">
+              <button class="btn btn-outline" onclick="closeLocDetail()" style="font-size:0.85rem;">← Back to
+                Employees</button>
+            </div>
+          </div>
+          <div class="table-card">
+            <div class="table-toolbar">
+              <span class="record-count" id="loc-count">Loading...</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Location Name</th>
+                    <th>Type</th>
+                    <th>Address</th>
+                    <th>Latitude</th>
+                    <th>Longitude</th>
+                    <th>Radius (m)</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="loc-body">
+                  <tr>
+                    <td colspan="7" class="no-data">Select an employee to view locations.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== Holiday View ==================== -->
+      <div id="view-holiday" style="display: none;" class="master-view">
+        <div class="page-header">
+          <h2>Holiday Management</h2>
+          <div class="header-actions-right">
+            <button class="btn-back-dashboard" onclick="switchTab('attendance')" title="Back to Dashboard">
+              <i class="ph ph-caret-left"></i> Back
+            </button>
+            <button class="btn btn-primary btn-add" onclick="openHolidayModal('add')">
+              <i class="ph ph-plus"></i> Add Holiday
+            </button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-toolbar">
+            <span class="record-count" id="holiday-count">Loading...</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>S.NO</th>
+                  <th>Holiday Name</th>
+                  <th>Date</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="holiday-body">
+                <tr class="loading-row">
+                  <td colspan="4">
+                    <div class="spinner" style="margin:auto"></div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== Monthly View ==================== -->
+      <div id="view-monthly" style="display: none;">
+        <div class="page-header" style="position: relative; display: flex; align-items: flex-start; justify-content: space-between; margin-top: 1.5rem; margin-bottom: 1.25rem;">
+          <div>
+            <div class="ms-title"><i class="ph ph-file-text"></i> Monthly Attendance Sheet</div>
+            <div class="ms-subtitle" id="monthly-subtitle">Loading attendance data…</div>
+          </div>
+          <div class="header-actions-right" style="position: absolute; right: 0; top: 0; transform: none;">
+            <button class="btn-back-dashboard" onclick="switchTab('attendance')" title="Back to Dashboard">
+              <i class="ph ph-caret-left"></i> Back
+            </button>
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <label for="monthly-sel-month">Month</label>
+          <select id="monthly-sel-month" class="ctrl-select">
+            <option value="1">January</option>
+            <option value="2">February</option>
+            <option value="3">March</option>
+            <option value="4">April</option>
+            <option value="5">May</option>
+            <option value="6">June</option>
+            <option value="7">July</option>
+            <option value="8">August</option>
+            <option value="9">September</option>
+            <option value="10">October</option>
+            <option value="11">November</option>
+            <option value="12">December</option>
+          </select>
+
+          <label for="monthly-inp-year">Year</label>
+          <input type="number" id="monthly-inp-year" class="ctrl-input" style="width:90px;" min="2020" max="2099"
+            value="2026">
+
+          <button class="btn-apply" onclick="applyMonthlyFilter()">Apply</button>
+
+          <div class="divider-v"></div>
+
+          <button class="btn-export" onclick="exportMonthlySheet()">
+            📤 Export
+          </button>
+        </div>
+
+        <div class="meta-row" id="monthly-meta-row" style="display:none;">
+          <div class="meta-pill"><i class="ph ph-calendar-check"></i> <strong id="monthly-meta-month-name">—</strong>
+          </div>
+          <div class="meta-pill"><i class="ph ph-users"></i> Total Employees: <strong id="monthly-meta-emp">—</strong>
+          </div>
+          <div class="meta-pill">📅 Working Days: <strong id="monthly-meta-days">—</strong></div>
+        </div>
+
+        <div class="ms-table-card">
+          <div class="table-scroll">
+            <table id="monthly-sheet-table">
+              <thead>
+                <tr id="monthly-header-row">
+                  <th class="sticky-sno col-sno hdr-sno">S.NO</th>
+                  <th class="sticky-name col-name hdr-name">NAME</th>
+                </tr>
+              </thead>
+              <tbody id="monthly-sheet-body">
+                <tr>
+                  <td colspan="40" style="padding:4rem 2rem; text-align:center; color:#6b7280;">
+                    <div class="spinner-ring"></div>
+                    Fetching attendance data…
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="legend-row" id="monthly-legend-row" style="display:none;">
+            <!-- Legend items -->
+          </div>
+        </div>
+      </div> <!-- ← view-monthly properly closed -->
+
+      <!-- ==================== Settings View ==================== -->
+      <div id="view-settings" style="display: none; padding: 2rem 0;">
+        <div class="page-header" style="position: relative;">
+          <h2>Settings</h2>
+          <div class="header-actions-right" style="position: absolute; right: 0; top: 50%; transform: translateY(-50%);">
+            <button class="btn-back-dashboard" onclick="switchTab('attendance')" title="Back to Dashboard">
+              <i class="ph ph-caret-left"></i> Back
+            </button>
+          </div>
+        </div>
+        <div class="card" style="padding: 3rem; text-align: center; color: var(--text-muted);">
+          <i class="ph ph-gear"
+            style="font-size: 4rem; color: var(--glass-border); margin-bottom: 1rem; display: block;"></i>
+          <h3>Settings Coming Soon</h3>
+          <p>This module is currently under development.</p>
+        </div>
+      </div> <!-- ← view-settings properly closed -->
+
+    </main>
+  </div>
+
+  <!-- Add / Edit Modal -->
+  <div class="modal-overlay" id="emp-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Add Employee</h3>
+        <button class="modal-close" onclick="closeModal()"><i class="ph ph-x"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="modal-mode" value="add">
+        <input type="hidden" id="modal-emp-id-original" value="">
+
+        <div id="add-fields">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="f-requester-id">Admin ID <span class="req">*</span></label>
+              <input type="text" id="f-requester-id" class="form-control">
+            </div>
+            <div class="form-group">
+              <label for="f-emp-id">Employee ID <span class="req">*</span></label>
+              <input type="text" id="f-emp-id" class="form-control">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="f-name">Name <span class="req">*</span></label>
+              <input type="text" id="f-name" class="form-control">
+            </div>
+            <div class="form-group">
+              <label for="f-email">Email <span class="req">*</span></label>
+              <input type="email" id="f-email" class="form-control">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="f-designation">Designation <span class="req">*</span></label>
+              <input type="text" id="f-designation" class="form-control">
+            </div>
+            <div class="form-group">
+              <label for="f-dept">Department <span class="req">*</span></label>
+              <input type="text" id="f-dept" class="form-control">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="f-phone">Phone <span class="req">*</span></label>
+              <input type="tel" id="f-phone" class="form-control">
+            </div>
+            <div class="form-group">
+              <label for="f-user-type">User Type <span class="req">*</span></label>
+              <select id="f-user-type" class="form-control">
+                <option value="">Select type</option>
+                <option value="User">User</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="f-password">Password <span class="req">*</span></label>
+            <input type="password" id="f-password" class="form-control">
+          </div>
+        </div>
+
+        <div id="edit-fields" style="display:none">
+          <div class="form-group">
+            <label for="f-name-edit">Full Name</label>
+            <input type="text" id="f-name-edit" class="form-control" placeholder="e.g. Shankaran">
+          </div>
+          <div class="form-group">
+            <label for="f-designation-edit">Designation</label>
+            <input type="text" id="f-designation-edit" class="form-control" placeholder="e.g. Software Engineer">
+          </div>
+          <div class="form-group">
+            <label for="f-phone-edit">Phone</label>
+            <input type="text" id="f-phone-edit" class="form-control" placeholder="e.g. 9999999999">
+          </div>
+          <div class="form-group">
+            <label for="f-active-edit">Active Status</label>
+            <select id="f-active-edit" class="form-control">
+              <option value="true">Active</option>
+              <option value="false">Inactive</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="f-user-type-edit">User Type</label>
+            <select id="f-user-type-edit" class="form-control">
+              <option value="User">User</option>
+              <option value="Admin">Admin</option>
+            </select>
+          </div>
+        </div>
+
+        <hr class="section-divider">
+
+        <div class="photo-label"><i class="ph ph-camera"></i> Employee Face Photo <span class="req"
+            id="photo-req">*</span></div>
+        <video id="modal-video" class="cam-preview" autoplay playsinline muted></video>
+        <canvas id="modal-canvas" class="cam-modal-canvas"></canvas>
+        <img id="modal-photo-preview" class="photo-preview" alt="Captured photo">
+        <p class="photo-status" id="modal-photo-status">No photo taken yet.</p>
+
+        <div class="cam-actions">
+          <button class="btn btn-outline" id="btn-open-cam" onclick="openModalCamera()">&#128249; Open Camera</button>
+          <button class="btn btn-primary" id="btn-take-photo" onclick="takeModalPhoto()" style="display:none"><i
+              class="ph ph-camera"></i>
+            Take Photo</button>
+          <button class="btn btn-outline" id="btn-retake" onclick="retakePhoto()" style="display:none">&#8635;
+            Retake</button>
+        </div>
+
+        <div id="modal-alert" style="margin-top:1rem"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" id="btn-save" onclick="saveEmployee()">Save Employee</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Self Check-In Modal -->
+  <div class="modal-overlay" id="checkin-modal">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <h3><i class="ph ph-check-circle"></i> My Attendance Check-In</h3>
+        <button class="modal-close" onclick="closeCheckinModal()"><i class="ph ph-x"></i></button>
+      </div>
+      <div style="padding:1.25rem 1.5rem;">
+        <div id="admin-loc-bar"
+          style="display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:10px;font-size:0.82rem;margin-bottom:14px;background:rgba(255,193,7,0.10);color:#b8860b;">
+          <i class="ph ph-broadcast"></i> Detecting your location...
+        </div>
+
+        <video id="admin-video" autoplay playsinline muted
+          style="width: 180px; height: 240px; border-radius: 50%; background: #111; display: block; object-fit: cover; margin: 0 auto; border: 4px solid rgba(99, 102, 241, 0.25); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);"></video>
+        <canvas id="admin-canvas" style="display:none;"></canvas>
+        <p id="admin-cam-status" style="font-size:0.8rem;color:#888;text-align:center;margin-top:0.5rem;">Starting
+          camera...</p>
+
+        <div style="display:flex;justify-content:center;margin-top:1.1rem;">
+          <button class="btn btn-success" id="admin-capture-btn" disabled onclick="adminCheckIn()"
+            style="padding:0.75rem 2.5rem;font-size:1rem;border-radius:50px;">
+            <i class="ph ph-camera"></i> Scan Face & Mark Attendance
+          </button>
+        </div>
+
+        <div id="admin-loading" style="display:none;text-align:center;padding:1.25rem;">
+          <div class="spinner" style="margin:auto;"></div>
+          <p style="margin-top:0.75rem;color:#666;font-size:0.9rem;">Recognizing face...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Check-In Result Modal -->
+  <div class="modal-overlay" id="admin-result-modal">
+    <div class="modal" style="max-width:450px;">
+      <div class="modal-header" style="padding: 0.75rem 1.25rem;">
+        <h3 style="font-size: 1.1rem;"><i class="ph ph-check-circle" style="color: var(--green);"></i> Attendance Marked</h3>
+        <button class="modal-close" id="admin-result-btn-close"><i class="ph ph-x"></i></button>
+      </div>
+      <div class="modal-body" style="padding: 1.25rem 1.5rem;">
+        <!-- Employee Card Header -->
+        <div class="admin-result-header">
+          <div class="admin-result-avatar">
+            <i class="ph ph-user"></i>
+          </div>
+          <div class="admin-result-info">
+            <div class="admin-result-info-name" id="admin-res-name-popup">—</div>
+            <div class="admin-result-info-sub" id="admin-res-dept-popup">—</div>
+          </div>
+        </div>
+
+        <!-- Details Grid -->
+        <div class="admin-result-grid">
+          <div class="admin-result-item">
+            <div class="admin-result-label">Employee ID</div>
+            <div class="admin-result-value" id="admin-res-id-popup">—</div>
+          </div>
+          
+          <div class="admin-result-item">
+            <div class="admin-result-label">Entry Time</div>
+            <div class="admin-result-value" id="admin-res-time-popup">—</div>
+          </div>
+          
+          <div class="admin-result-item">
+            <div class="admin-result-label">Status</div>
+            <div class="admin-result-value" id="admin-res-status-popup">—</div>
+          </div>
+          
+          <div class="admin-result-item full-width">
+            <div class="admin-result-label">Location</div>
+            <div class="admin-result-value" id="admin-res-loc-popup" style="font-size:0.85rem; line-height:1.4; font-weight:500;">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="padding: 0.8rem 1.5rem;">
+        <button class="btn btn-primary" id="admin-result-btn-ok" style="width: 100%; padding: 0.65rem;">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Check-In Error Modal -->
+  <div class="modal-overlay" id="admin-error-modal">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-header" style="border-bottom: none; padding-bottom: 0;">
+        <h3 style="color: var(--red);"><i class="ph ph-warning-circle"></i> Error</h3>
+        <button class="modal-close" id="admin-error-btn-close"><i class="ph ph-x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-error" id="admin-error-msg-popup" style="margin-bottom: 0;"></div>
+      </div>
+      <div class="modal-footer" style="border-top: none;">
+        <button class="btn btn-primary" id="admin-error-btn-ok" style="width: 100%; background: var(--red); border-color: var(--red);">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div class="modal-overlay" id="confirm-modal">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-header">
+        <h3>Confirmation</h3>
+        <button class="modal-close" id="confirm-btn-close"><i class="ph ph-x"></i></button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message" style="margin-bottom: 0;"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="confirm-btn-cancel">Cancel</button>
+        <button class="btn btn-primary" id="confirm-btn-yes">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div class="modal-overlay" id="pwd-modal">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-header">
+        <h3><i class="ph ph-key"></i> Change Password</h3>
+        <button class="modal-close" onclick="closePwdModal()"><i class="ph ph-x"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="pwd-emp-id">
+        <div class="form-group">
+          <label for="f-new-password">New Password <span class="req">*</span></label>
+          <input type="password" id="f-new-password" class="form-control"
+            placeholder="Enter new password (min 6 chars)">
+        </div>
+        <div id="pwd-modal-alert"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closePwdModal()">Cancel</button>
+        <button class="btn btn-primary" id="btn-save-pwd" onclick="submitChangePassword()">Change Password</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Location Modal -->
+  <div class="modal-overlay" id="loc-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="loc-modal-title">Add Location</h3>
+        <button class="modal-close" onclick="closeLocModal()"><i class="ph ph-x"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="loc-modal-mode" value="add">
+        <input type="hidden" id="loc-modal-loc-id" value="">
+
+        <div id="loc-add-fields">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="loc-f-emp-id">Employee ID <span class="req">*</span></label>
+              <input type="text" id="loc-f-emp-id" class="form-control" placeholder="e.g. EMP013" readonly
+                style="background: rgba(255,255,255,0.2); cursor: not-allowed; color: var(--text-muted);">
+            </div>
+            <div class="form-group">
+              <label for="loc-f-type">Location Type <span class="req">*</span></label>
+              <select id="loc-f-type" class="form-control">
+                <option value="" disabled selected hidden>Select type</option>
+                <option value="Office">Office</option>
+                <option value="Home">Home</option>
+                <option value="Room/Pg">Room/Pg</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="loc-f-name">Location Name <span class="req">*</span></label>
+          <input type="text" id="loc-f-name" class="form-control">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="loc-f-lat">Latitude</label>
+            <input type="number" step="any" id="loc-f-lat" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="loc-f-lng">Longitude</label>
+            <input type="number" step="any" id="loc-f-lng" class="form-control">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="loc-f-radius">Radius (meters)</label>
+            <input type="number" id="loc-f-radius" class="form-control">
+          </div>
+          <div class="form-group" id="loc-add-address-group">
+            <label for="loc-f-address">Address <span class="req">*</span></label>
+            <input type="text" id="loc-f-address" class="form-control">
+          </div>
+        </div>
+        <div class="form-group" id="loc-edit-address-group" style="display:none;">
+          <label for="loc-f-address-edit">Address</label>
+          <input type="text" id="loc-f-address-edit" class="form-control">
+        </div>
+        <div id="loc-modal-alert" style="margin-top:0.75rem;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeLocModal()">Cancel</button>
+        <button class="btn btn-primary" id="btn-loc-save" onclick="saveLocation()">Save Location</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Holiday Modal -->
+  <div class="modal-overlay" id="holiday-modal">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <h3 id="holiday-modal-title">Add Holiday</h3>
+        <button class="modal-close" onclick="closeHolidayModal()"><i class="ph ph-x"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="holiday-modal-mode" value="add">
+        <input type="hidden" id="holiday-modal-id" value="">
+        <div class="form-group">
+          <label for="f-holiday-name">Holiday Name <span class="req">*</span></label>
+          <input type="text" id="f-holiday-name" class="form-control">
+        </div>
+        <div class="form-group">
+          <label for="f-holiday-date">Date <span class="req">*</span></label>
+          <input type="date" id="f-holiday-date" class="form-control">
+        </div>
+        <div id="holiday-modal-alert" style="margin-top:0.75rem;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeHolidayModal()">Cancel</button>
+        <button class="btn btn-primary" id="btn-holiday-save" onclick="saveHoliday()">Save Holiday</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/static/js/admin.js"></script>
+</body>
+
+</html>

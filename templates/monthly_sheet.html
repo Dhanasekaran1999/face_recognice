@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monthly Attendance Sheet — Face Attendance</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --ink: #0d1117;
+      --ink-2: #374151;
+      --ink-3: #6b7280;
+      --ink-4: #9ca3af;
+      --surface: #ffffff;
+      --bg: #f3f4f6;
+      --border: #e5e7eb;
+      --border-2: #d1d5db;
+
+      --present: #16a34a;
+      --absent: #dc2626;
+      --holiday: #2563eb;
+      --leave: #d97706;
+      --wfh: #7c3aed;
+      --dash: #d1d5db;
+
+      --present-bg: #f0fdf4;
+      --absent-bg: #fef2f2;
+      --holiday-bg: #eff6ff;
+      --leave-bg: #fffbeb;
+      --wfh-bg: #f5f3ff;
+
+      --header-name: #fce7f3;
+      --header-day: #dcfce7;
+      --header-sum: #e0f2fe;
+
+      --radius: 14px;
+      --shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 4px 16px rgba(0, 0, 0, .06);
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 1.5rem;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .brand {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #16a34a;
+    }
+
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.85rem;
+      border: 1.5px solid var(--border-2);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-2);
+      background: var(--surface);
+      cursor: pointer;
+      text-decoration: none;
+      transition: border-color .15s, background .15s;
+    }
+
+    .back-btn:hover {
+      border-color: var(--ink-3);
+      background: var(--bg);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .user-chip {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-2);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0.3rem 0.75rem;
+    }
+
+    .btn-sm {
+      padding: 0.35rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1.5px solid var(--border-2);
+      background: var(--surface);
+      color: var(--ink-2);
+      text-decoration: none;
+      transition: all .15s;
+    }
+
+    .btn-sm:hover {
+      background: var(--bg);
+    }
+
+    /* ── PAGE WRAPPER ── */
+    .page {
+      max-width: 100%;
+      padding: 1.5rem 1.5rem 3rem;
+    }
+
+    /* ── TITLE ROW ── */
+    .title-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .page-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .page-subtitle {
+      font-size: 0.83rem;
+      color: var(--ink-3);
+      margin-top: 0.2rem;
+      font-weight: 500;
+    }
+
+    /* ── CONTROLS BAR ── */
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 1.1rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow);
+    }
+
+    .controls-bar label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-3);
+    }
+
+    .ctrl-select,
+    .ctrl-input {
+      padding: 0.45rem 0.85rem;
+      border: 1.5px solid var(--border-2);
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--surface);
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    .ctrl-select:focus,
+    .ctrl-input:focus {
+      border-color: #6366f1;
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 24px;
+      background: var(--border);
+      margin: 0 0.25rem;
+    }
+
+    .btn-apply {
+      padding: 0.45rem 1.1rem;
+      border-radius: 8px;
+      border: none;
+      background: #0d1117;
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+
+    .btn-apply:hover {
+      opacity: 0.85;
+    }
+
+    .btn-export {
+      margin-left: auto;
+      padding: 0.45rem 1.1rem;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-2);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: background .15s;
+    }
+
+    .btn-export:hover {
+      background: var(--bg);
+    }
+
+    /* ── META ROW ── */
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .meta-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0.3rem 0.85rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-2);
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .meta-pill strong {
+      color: var(--ink);
+    }
+
+    /* ── TABLE CARD ── */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: calc(100vh - 280px);
+    }
+
+    table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    /* ── CELLS ── */
+    th,
+    td {
+      padding: 0;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    th:last-child,
+    td:last-child {
+      border-right: none;
+    }
+
+    th {
+      background: var(--bg);
+      color: var(--ink-2);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    th .th-inner {
+      padding: 0.6rem 0.65rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    td .td-inner {
+      padding: 0.55rem 0.65rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+    }
+
+    /* Sticky cols */
+    .col-sno {
+      min-width: 48px;
+      width: 48px;
+    }
+
+    .col-name {
+      min-width: 190px;
+      width: 190px;
+    }
+
+    .col-day {
+      min-width: 38px;
+      width: 38px;
+    }
+
+    .col-sum {
+      min-width: 56px;
+      width: 56px;
+    }
+
+    th.sticky-sno,
+    td.sticky-sno {
+      position: sticky;
+      left: 0;
+      z-index: 21;
+    }
+
+    td.sticky-sno {
+      z-index: 5;
+    }
+
+    th.sticky-name,
+    td.sticky-name {
+      position: sticky;
+      left: 48px;
+      z-index: 21;
+    }
+
+    td.sticky-name {
+      z-index: 5;
+    }
+
+    th.sticky-sno,
+    th.sticky-name {
+      z-index: 30;
+    }
+
+    /* header color bands */
+    th.hdr-sno {
+      background: #f8fafc;
+    }
+
+    th.hdr-name {
+      background: var(--header-name);
+      color: #9d174d;
+    }
+
+    th.hdr-day {
+      background: var(--header-day);
+      color: #166534;
+    }
+
+    th.hdr-sum {
+      background: var(--header-sum);
+      color: #075985;
+    }
+
+    td.sticky-sno,
+    td.sticky-name {
+      background: var(--surface);
+    }
+
+    /* zebra */
+    tbody tr:nth-child(even) td.sticky-sno,
+    tbody tr:nth-child(even) td.sticky-name {
+      background: #fafafa;
+    }
+
+    tbody tr:nth-child(even) td {
+      background: #fafafa;
+    }
+
+    tbody tr:hover td {
+      background: #f0f9ff !important;
+    }
+
+    /* ── STATUS BADGES ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 500;
+      border-radius: 5px;
+      padding: 0.15rem 0.35rem;
+      min-width: 28px;
+    }
+
+    .badge-P {
+      background: var(--present-bg);
+      color: var(--present);
+    }
+
+    .badge-A {
+      background: var(--absent-bg);
+      color: var(--absent);
+    }
+
+    .badge-H {
+      background: var(--holiday-bg);
+      color: var(--holiday);
+    }
+
+    .badge-L {
+      background: var(--leave-bg);
+      color: var(--leave);
+    }
+
+    .badge-WH {
+      background: var(--wfh-bg);
+      color: var(--wfh);
+    }
+
+    .badge-dash {
+      color: var(--dash);
+    }
+
+    /* summary cells */
+    td.sum-cell .td-inner {
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    td.sum-P .td-inner {
+      color: var(--present);
+    }
+
+    td.sum-H .td-inner {
+      color: var(--holiday);
+    }
+
+    td.sum-A .td-inner {
+      color: var(--absent);
+    }
+
+    td.sum-L .td-inner {
+      color: var(--leave);
+    }
+
+    td.sum-WH .td-inner {
+      color: var(--wfh);
+    }
+
+    /* name cell */
+    .name-main {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 150px;
+    }
+
+    .name-sub {
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--ink-3);
+      margin-top: 1px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .td-name .td-inner {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+      padding: 0.45rem 0.75rem;
+    }
+
+    /* sno */
+    .td-sno .td-inner {
+      color: var(--ink-3);
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    /* ── LEGEND ── */
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      padding: 0.85rem 1.1rem;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .legend-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--ink-3);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-right: 0.25rem;
+    }
+
+    .leg-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    /* ── LOADING / EMPTY ── */
+    .state-cell {
+      padding: 4rem 2rem;
+      text-align: center;
+      color: var(--ink-3);
+      font-size: 0.9rem;
+    }
+
+    .spinner-ring {
+      width: 32px;
+      height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: #6366f1;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin: 0 auto 1rem;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ── PRINT ── */
+    @media print {
+
+      .topbar,
+      .controls-bar,
+      .btn-export {
+        display: none !important;
+      }
+
+      .page {
+        padding: 0;
+      }
+
+      .table-scroll {
+        max-height: none;
+        overflow: visible;
+      }
+
+      .table-card {
+        box-shadow: none;
+        border: none;
+      }
+    }
+
+    /* ── MOBILE ── */
+    @media (max-width: 600px) {
+      .page {
+        padding: 1rem 0.75rem 3rem;
+      }
+
+      .topbar {
+        padding: 0 1rem;
+      }
+
+      .controls-bar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .btn-export {
+        margin-left: 0;
+      }
+
+      .title-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- TOP BAR -->
+  <nav class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <div class="brand-dot"></div> Face Attendance
+      </div>
+      <a href="/admin" class="back-btn">&#8592; Dashboard</a>
+    </div>
+    <div class="topbar-right">
+      <span class="user-chip">&#128100; {{ username }}</span>
+      <a href="/logout" class="btn-sm">Logout</a>
+    </div>
+  </nav>
+
+  <div class="page">
+
+    <!-- TITLE -->
+    <div class="title-row">
+      <div>
+        <div class="page-title">&#128196; Monthly Attendance Sheet</div>
+        <div class="page-subtitle" id="subtitle">Loading attendance data…</div>
+      </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="controls-bar">
+      <label for="sel-month">Month</label>
+      <select id="sel-month" class="ctrl-select">
+        <option value="1">January</option>
+        <option value="2">February</option>
+        <option value="3">March</option>
+        <option value="4">April</option>
+        <option value="5">May</option>
+        <option value="6">June</option>
+        <option value="7">July</option>
+        <option value="8">August</option>
+        <option value="9">September</option>
+        <option value="10">October</option>
+        <option value="11">November</option>
+        <option value="12">December</option>
+      </select>
+
+      <label for="inp-year">Year</label>
+      <input type="number" id="inp-year" class="ctrl-input" style="width:90px;" min="2020" max="2099" value="2026">
+
+      <button class="btn-apply" onclick="applyFilter()">Apply</button>
+
+      <div class="divider-v"></div>
+
+      <button class="btn-export" onclick="exportSheet()">
+        &#128190; Export
+      </button>
+    </div>
+
+    <!-- META PILLS -->
+    <div class="meta-row" id="meta-row" style="display:none;">
+      <div class="meta-pill">&#128197; <strong id="meta-month-name">—</strong></div>
+      <div class="meta-pill">&#128101; Total Employees: <strong id="meta-emp">—</strong></div>
+      <div class="meta-pill">&#128198; Working Days: <strong id="meta-days">—</strong></div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-card">
+      <div class="table-scroll">
+        <table id="sheet-table">
+          <thead>
+            <tr id="header-row">
+              <th class="sticky-sno col-sno hdr-sno">
+                <div class="th-inner">S.NO</div>
+              </th>
+              <th class="sticky-name col-name hdr-name">
+                <div class="th-inner" style="justify-content:flex-start;">NAME</div>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="sheet-body">
+            <tr>
+              <td colspan="40" class="state-cell">
+                <div class="spinner-ring"></div>
+                Fetching attendance data…
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- LEGEND -->
+      <div class="legend-row" id="legend-row" style="display:none;">
+        <span class="legend-label">Legend</span>
+        <span class="leg-item"><span class="badge badge-P">P</span> Present</span>
+        <span class="leg-item"><span class="badge badge-A">A</span> Absent</span>
+        <span class="leg-item"><span class="badge badge-H">H</span> Holiday</span>
+        <span class="leg-item"><span class="badge badge-L">L</span> Late</span>
+        <span class="leg-item"><span class="badge badge-WH">W/H</span> Work from Home</span>
+        <span class="leg-item"><span class="badge badge-dash">—</span> Not yet</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /* ── Helpers ── */
+    const $ = id => document.getElementById(id);
+
+    function statusBadge(status) {
+      if (!status || status === '-') return `<span class="badge badge-dash">—</span>`;
+      const map = { 'P': 'P', 'A': 'A', 'H': 'H', 'L': 'L', 'W/H': 'WH', 'W': 'WH' };
+      const cls = map[status] || 'dash';
+      const label = (status === 'W') ? 'W/H' : status;
+      return `<span class="badge badge-${cls}">${label}</span>`;
+    }
+
+    function sumClass(col) {
+      return { PRESENT: 'sum-P', HOLIDAY: 'sum-H', ABSENT: 'sum-A', LEAVE: 'sum-L', 'W/H': 'sum-WH' }[col] || '';
+    }
+
+    /* ── Render ── */
+    function renderTable(data) {
+      const headerRow = $('header-row');
+      const tbody = $('sheet-body');
+      const totalDays = data.total_days;
+
+      /* --- headers --- */
+      headerRow.innerHTML = `
+      <th class="sticky-sno col-sno hdr-sno"><div class="th-inner">S.NO</div></th>
+      <th class="sticky-name col-name hdr-name"><div class="th-inner" style="justify-content:flex-start;">NAME</div></th>
+    `;
+      for (let d = 1; d <= totalDays; d++) {
+        const th = document.createElement('th');
+        th.className = 'col-day hdr-day';
+        th.innerHTML = `<div class="th-inner">${d}</div>`;
+        headerRow.appendChild(th);
+      }
+      const sumCols = ['PRESENT', 'HOLIDAY', 'ABSENT', 'LATE', 'WORKING DAYS', 'DAYS WORKED', 'WFH', 'TOTAL', 'HRS WORKED'];
+      sumCols.forEach(col => {
+        const th = document.createElement('th');
+        th.className = 'col-sum hdr-sum';
+        th.innerHTML = `<div class="th-inner">${col}</div>`;
+        headerRow.appendChild(th);
+      });
+
+      /* --- rows --- */
+      tbody.innerHTML = '';
+      if (!data.sheet || data.sheet.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${2 + totalDays + 6}" class="state-cell">No attendance records found for this period.</td></tr>`;
+        return;
+      }
+
+      data.sheet.forEach(emp => {
+        const tr = document.createElement('tr');
+        const s = emp.summary;
+
+        let html = `
+        <td class="sticky-sno col-sno td-sno"><div class="td-inner">${emp.sno}</div></td>
+        <td class="sticky-name col-name td-name">
+          <div class="td-inner">
+            <div class="name-main" title="${emp.name}">${emp.name}</div>
+            <div class="name-sub">${emp.employee_id}</div>
+          </div>
+        </td>
+      `;
+
+        for (let d = 1; d <= totalDays; d++) {
+          const dayData = emp.daily_status[d] || emp.daily_status[String(d)] || {};
+          const code = dayData.code || '-';
+          const hrs = dayData.hours_worked;
+          const hrsHtml = (hrs !== null && hrs !== undefined)
+            ? `<span style="font-size:0.6rem;color:var(--ink-3);font-family:'DM Mono',monospace;margin-top:1px;">${hrs}h</span>`
+            : '';
+          html += `<td class="col-day"><div class="td-inner" style="flex-direction:column;gap:0;">${statusBadge(code)}${hrsHtml}</div></td>`;
+        }
+
+        const sumVals = [
+          { val: s.present_days, cls: 'sum-P' },
+          { val: s.holidays, cls: 'sum-H' },
+          { val: s.absent_days, cls: 'sum-A' },
+          { val: s.late_days, cls: 'sum-L' },
+          { val: s.working_days, cls: '' },
+          { val: s.days_worked, cls: '' },
+          { val: s.wfh_days || 0, cls: 'sum-WH' },
+          { val: s.total_days, cls: '' },
+          { val: (s.total_hours_worked || 0).toFixed(2) + 'h', cls: '' },
+        ];
+        sumVals.forEach(({ val, cls }) => {
+          html += `<td class="col-sum sum-cell ${cls}"><div class="td-inner">${val}</div></td>`;
+        });
+
+        tr.innerHTML = html;
+        tbody.appendChild(tr);
+      });
+
+      /* meta pills */
+      $('meta-month-name').textContent = data.month_name || `Month ${data.month}`;
+      $('meta-emp').textContent = data.total_employees ?? data.sheet.length;
+      $('meta-days').textContent = data.total_days;
+      $('meta-row').style.display = 'flex';
+      $('legend-row').style.display = 'flex';
+      $('subtitle').textContent = `${data.month_name || ''} · ${data.sheet.length} employee${data.sheet.length !== 1 ? 's' : ''}`;
+    }
+
+    /* ── Fetch ── */
+    async function loadSheet(month, year) {
+      const tbody = $('sheet-body');
+      $('meta-row').style.display = 'none';
+      $('legend-row').style.display = 'none';
+      $('subtitle').textContent = 'Loading attendance data…';
+
+      // Reset headers to loading state
+      $('header-row').innerHTML = `
+      <th class="sticky-sno col-sno hdr-sno"><div class="th-inner">S.NO</div></th>
+      <th class="sticky-name col-name hdr-name"><div class="th-inner" style="justify-content:flex-start;">NAME</div></th>
+    `;
+      tbody.innerHTML = `<tr><td colspan="40" class="state-cell"><div class="spinner-ring"></div>Fetching attendance data…</td></tr>`;
+
+      try {
+        const fd = new FormData();
+        if (month) fd.append('month', month);
+        if (year) fd.append('year', year);
+
+        const res = await fetch('/api/attendance/monthly-sheet', {
+          method: 'POST',
+          body: fd
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          tbody.innerHTML = `<tr><td colspan="40" class="state-cell" style="color:#dc2626;">Error: ${data.message || 'Failed to load data.'}</td></tr>`;
+          $('subtitle').textContent = 'Error loading data';
+          return;
+        }
+        renderTable(data);
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="40" class="state-cell" style="color:#dc2626;">Connection error. Please check your network and try again.</td></tr>`;
+        $('subtitle').textContent = 'Connection error';
+      }
+    }
+
+    /* ── Controls ── */
+    function applyFilter() {
+      const month = $('sel-month').value;
+      const year = $('inp-year').value;
+      loadSheet(month, year);
+    }
+
+    /* ── Init: set selectors to current month/year, load default ── */
+    (function init() {
+      const now = new Date();
+      $('sel-month').value = now.getMonth() + 1;
+      $('inp-year').value = now.getFullYear();
+      loadSheet(); // no params → backend returns current month
+    })();
+
+    async function exportSheet() {
+      const month = $('sel-month').value;
+      const year  = $('inp-year').value;
+
+      const btn = document.querySelector('.btn-export');
+      btn.disabled = true;
+      btn.textContent = 'Exporting...';
+
+      try {
+        const fd = new FormData();
+        if (month) fd.append('month', month);
+        if (year)  fd.append('year',  year);
+
+        const res = await fetch('/api/attendance/monthly-sheet/export', {
+          method: 'POST',
+          body: fd
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          alert(err.message || 'Export failed. Please try again.');
+          return;
+        }
+
+        const blob = await res.blob();
+        const url  = URL.createObjectURL(blob);
+        const disposition = res.headers.get('Content-Disposition') || '';
+        const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+        const filename = match ? match[1].replace(/['"]/g, '') : `attendance_${year}_${month}.xlsx`;
+
+        const a    = document.createElement('a');
+        a.href     = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        alert('Export failed. Please check your connection.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '💾 Export';
+      }
+    }
+  </script>
+
+</body>
+
+</html>

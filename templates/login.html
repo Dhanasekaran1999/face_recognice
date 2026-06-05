@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Face Attendance — Login</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: linear-gradient(120deg, #fbc2eb 0%, #a6c1ee 50%, #c2e9fb 100%);
+      background-size: 200% 200%;
+      animation: gradientShift 15s ease infinite;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    @keyframes gradientShift {
+      0% {
+        background-position: 0% 50%;
+      }
+
+      50% {
+        background-position: 100% 50%;
+      }
+
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+
+    .login-wrap {
+      width: 100%;
+      max-width: 440px;
+      padding: 1rem;
+      animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .login-card {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      border-radius: 24px;
+      padding: 3rem 2.5rem;
+      box-shadow: 0 15px 35px rgba(31, 38, 135, 0.15);
+    }
+
+    .login-header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .login-icon {
+      font-size: 3.5rem;
+      margin-bottom: 0.75rem;
+      background: linear-gradient(135deg, #db2777, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .login-header h1 {
+      font-size: 1.8rem;
+      color: #0f172a;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 0.25rem;
+    }
+
+    .login-header p {
+      font-size: 1rem;
+      color: #475569;
+      margin-top: 0;
+      font-weight: 600;
+    }
+
+    .btn-login {
+      width: 100%;
+      padding: 0.85rem;
+      font-size: 1rem;
+      margin-top: 1rem;
+      border-radius: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-icon">&#128247;</div>
+        <h1>ESFITA CHECK IN</h1>
+        <p>Sign in to continue</p>
+      </div>
+      <div id="alert-box"></div>
+      <form id="login-form">
+        <div class="form-group">
+          <label for="username">Employee ID</label>
+          <input type="text" id="username" class="form-control" placeholder="" autocomplete="username" required>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div style="position: relative;">
+            <input type="password" id="password" class="form-control" placeholder="" autocomplete="current-password"
+              required style="padding-right: 2.8rem;">
+            <button type="button" onclick="togglePassword()" style="
+              position: absolute; right: 0.75rem; top: 50%;
+              transform: translateY(-50%);
+              background: none; border: none; cursor: pointer;
+              color: #64748b; font-size: 1.1rem; padding: 0; line-height: 1;">
+              <i class="ph ph-eye" id="pwd-eye-icon"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-login" id="login-btn">
+          Sign In
+        </button>
+      </form>
+
+    </div>
+  </div>
+  <script src="/static/js/login.js"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <script>
+    function togglePassword() {
+      const input   = document.getElementById('password');
+      const icon    = document.getElementById('pwd-eye-icon');
+      const visible = input.type === 'text';
+      input.type    = visible ? 'password' : 'text';
+      icon.className = visible ? 'ph ph-eye' : 'ph ph-eye-slash';
+    }
+  </script>
+</body>
+
+</html>
